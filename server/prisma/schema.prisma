@@ -37,6 +37,7 @@ model Analysis {
   strengths     Json?
   weaknesses    Json?
   suggestions   Json?
+  matchProfile  Json?
   jobMatchScore Int?
   createdAt     DateTime @default(now())
   resume        Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)

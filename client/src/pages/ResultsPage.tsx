@@ -44,25 +44,27 @@ export default function ResultsPage() {
   }, [analyzedResumes, resumeId, resumes, stateResume]);
 
   return (
-    <section className="mx-auto max-w-[860px] px-4 py-8 sm:px-6">
-      {error ? <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p> : null}
+    <section className="min-h-[calc(100vh-4rem)] bg-[#f5f5f3]">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {error ? <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p> : null}
 
-      {isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-5 py-12 text-sm font-medium text-neutral-500 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-          <Loader2 size={16} className="animate-spin" />
-          Loading results...
-        </div>
-      ) : selectedResume ? (
-        <ResumeReport resume={selectedResume} />
-      ) : (
-        <div className="rounded-xl border border-[#e5e7eb] bg-white px-5 py-12 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-          <h2 className="text-xl font-bold text-neutral-950">No analysis results yet</h2>
-          <p className="mt-2 text-sm text-neutral-500">Run analysis on a resume to generate your first report.</p>
-          <Link className="mt-5 inline-flex h-10 items-center rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white" to="/analysis">
-            Start analysis
-          </Link>
-        </div>
-      )}
+        {isLoading ? (
+          <div className="flex items-center justify-center gap-2 rounded-xl border-[0.5px] border-neutral-200 bg-white px-5 py-12 text-sm font-medium text-neutral-500 shadow-sm">
+            <Loader2 size={16} className="animate-spin" />
+            Loading results...
+          </div>
+        ) : selectedResume ? (
+          <ResumeReport resume={selectedResume} />
+        ) : (
+          <div className="rounded-xl border-[0.5px] border-neutral-200 bg-white px-5 py-12 text-center shadow-sm">
+            <h2 className="text-xl font-bold text-neutral-950">No analysis results yet</h2>
+            <p className="mt-2 text-sm text-neutral-500">Run analysis on a resume to generate your first report.</p>
+            <Link className="mt-5 inline-flex h-10 items-center rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white" to="/analysis">
+              Start analysis
+            </Link>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

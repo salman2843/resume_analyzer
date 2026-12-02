@@ -5,8 +5,30 @@ export type ResumeAnalysis = {
   strengths: string[];
   weaknesses: string[];
   suggestions: string[];
+  matchProfile?: MatchProfile | null;
   jobMatchScore: number | null;
   createdAt: string;
+};
+
+export type MatchProfile = {
+  keywords: string[];
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+  summary: string;
+};
+
+export type JobMatchResult = {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  applyUrl: string;
+  description: string;
+  matchScore: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  fitSummary: string;
 };
 
 export type Resume = {
@@ -86,6 +108,13 @@ export async function getInterviewSessions(id: string) {
 export async function generateInterviewQuestions(id: string) {
   const response = await api.post<{ session: InterviewSession }>(`/resumes/${id}/interview-questions`);
   return response.data.session;
+}
+
+export async function matchResumeJobs(id: string, jobDescription: string) {
+  const response = await api.post<{ profile: MatchProfile; matches: JobMatchResult[] }>(`/resumes/${id}/job-matches`, {
+    jobDescription
+  });
+  return response.data;
 }
 
 export function getResumeFileUrl(fileUrl: string) {

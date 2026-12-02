@@ -10,6 +10,7 @@ import {
   downloadResume,
   listInterviewSessions,
   listResumes,
+  matchResumeJobs,
   uploadResume
 } from "../controllers/resume.controller.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -49,6 +50,7 @@ router.use(requireAuth);
 router.get("/", listResumes);
 router.post("/", upload.single("resume"), uploadResume);
 router.post("/:id/analyze", analyzeResume);
+router.post("/:id/job-matches", matchResumeJobs);
 router.get("/:id/interview-sessions", listInterviewSessions);
 router.post("/:id/interview-questions", createInterviewQuestions);
 router.get("/:id/download", downloadResume);

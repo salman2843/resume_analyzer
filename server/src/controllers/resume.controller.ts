@@ -5,6 +5,7 @@ import type { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
 import type { AuthenticatedRequest } from "../middleware/auth.js";
 import { analyzeResumeText, generateInterviewQuestions } from "../services/gemini.js";
+import { buildMatchProfile, matchJobsFromProfile, normalizeMatchProfile } from "../services/jobMatch.js";
 import { HttpError } from "../utils/httpError.js";
 
 function formatAnalysis(analysis: {
@@ -12,6 +13,7 @@ function formatAnalysis(analysis: {
   strengths: unknown;
   weaknesses: unknown;
   suggestions: unknown;
+  matchProfile?: unknown;
   jobMatchScore: number | null;
   createdAt: Date;
 }) {
@@ -20,6 +22,7 @@ function formatAnalysis(analysis: {
     strengths: analysis.strengths,
     weaknesses: analysis.weaknesses,
     suggestions: analysis.suggestions,
+    matchProfile: analysis.matchProfile,
     jobMatchScore: analysis.jobMatchScore,
     createdAt: analysis.createdAt
   };
@@ -37,6 +40,7 @@ function formatResume(resume: {
     strengths: unknown;
     weaknesses: unknown;
     suggestions: unknown;
+    matchProfile?: unknown;
     jobMatchScore: number | null;
     createdAt: Date;
   }>;
@@ -159,12 +163,19 @@ export async function analyzeResume(req: Request, res: Response) {
   }
 
   const result = await analyzeResumeText(resume.extractedText);
+  const matchProfile = buildMatchProfile({
+    resumeText: resume.extractedText,
+    strengths: result.strengths,
+    weaknesses: result.weaknesses,
+    suggestions: result.suggestions
+  });
   const analysis = await prisma.analysis.create({
     data: {
       resumeId: resume.id,
       strengths: result.strengths,
       weaknesses: result.weaknesses,
       suggestions: result.suggestions,
+      matchProfile,
       jobMatchScore: result.jobMatchScore ?? null
     }
   });
@@ -183,6 +194,53 @@ export async function analyzeResume(req: Request, res: Response) {
   res.status(201).json({
     resume: formatResume(updatedResume),
     analysis: formatAnalysis(analysis)
+  });
+}
+
+export async function matchResumeJobs(req: Request, res: Response) {
+  const authReq = req as AuthenticatedRequest;
+  const resumeId = getResumeId(req);
+  const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription : "";
+  const resume = await prisma.resume.findFirst({
+    where: {
+      id: resumeId,
+      userId: authReq.user.id
+    },
+    include: {
+      analyses: {
+        orderBy: { createdAt: "desc" },
+        take: 1
+      }
+    }
+  });
+
+  if (!resume) {
+    throw new HttpError(404, "Resume not found");
+  }
+
+  const latestAnalysis = resume.analyses[0];
+
+  if (!latestAnalysis) {
+    throw new HttpError(400, "Analyze this resume before matching jobs");
+  }
+
+  const profile = normalizeMatchProfile(latestAnalysis.matchProfile, {
+    resumeText: resume.extractedText,
+    strengths: latestAnalysis.strengths,
+    weaknesses: latestAnalysis.weaknesses,
+    suggestions: latestAnalysis.suggestions
+  });
+
+  if (!latestAnalysis.matchProfile) {
+    await prisma.analysis.update({
+      where: { id: latestAnalysis.id },
+      data: { matchProfile: profile }
+    });
+  }
+
+  res.status(200).json({
+    profile,
+    matches: matchJobsFromProfile(profile, jobDescription)
   });
 }
 
