@@ -2,7 +2,10 @@
 
 Full-stack resume analysis SaaS built with React, Express, TypeScript, PostgreSQL, Prisma, and Gemini.
 
-The project currently supports authentication, protected dashboard access, PDF resume upload, PDF text extraction, Gemini-powered resume analysis, saved analysis reports, resume-based interview question generation, and deployment to Vercel + Render.
+The project currently supports authentication, protected dashboard access, PDF resume upload, PDF text extraction, Gemini-powered resume analysis, saved analysis reports, resume-based interview question generation, and resume-based job matching.
+
+> [!IMPORTANT]
+> **The live demo is currently offline.** The frontend (Vercel) and backend (Render) deployments still exist, but the Render free PostgreSQL instance has expired, so the production API can no longer reach its database. Sign-up, login, uploads, analysis, and any other data-backed feature fail in production until the database is recreated and `DATABASE_URL` is updated. Everything still works locally with a local PostgreSQL instance — see [Run Locally](#run-locally).
 
 ## Tech Stack
 
@@ -63,8 +66,8 @@ server/uploads/            Uploaded resume PDFs during local development
 - Gemini-powered interview question generation
 - Saved interview question sessions linked to resumes
 - Interview practice page with FAQ-style answer toggles and generate-more flow
-- Placeholder job match workspace ready for future matching implementation
-- Deployment flow tested with backend on Render, PostgreSQL on Render, and frontend on Vercel
+- Job matching built from the saved analysis profile, with optional job-description matching
+- Deployment flow tested with backend on Render, PostgreSQL on Render, and frontend on Vercel (currently offline because the free Render PostgreSQL instance expired)
 
 ## Database Setup
 
@@ -254,7 +257,31 @@ resume
 
 ## Deployment Notes
 
-Current recommended deployment split:
+### Deployment status: offline
+
+The deployed app is **not usable** right now:
+
+- Frontend: `https://resumeiqo.vercel.app` (deployed on Vercel, still serves the static app)
+- Backend: `https://resume-analyzer-server-7owa.onrender.com` (Render web service; `GET /api/health` responds)
+- Database: Render PostgreSQL — **expired/unreachable**
+
+The backend starts and answers health checks, but every request that touches the database fails with:
+
+```txt
+Can't reach database server at dpg-...
+```
+
+Since the Render free PostgreSQL plan expired, the database was suspended/removed. To bring the deployment back:
+
+1. Create a new PostgreSQL instance on Render (or use Neon/Supabase) and restore or recreate the schema.
+2. Update `DATABASE_URL` in the Render web service environment variables.
+3. Run `npx prisma migrate deploy` against the new database (the Render build command already does this).
+4. Confirm `JWT_SECRET`, `CLIENT_URL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` are set on Render.
+5. Redeploy the backend and verify `GET /api/health`, then register/login on the frontend.
+
+Until then, run the project locally (see [Run Locally](#run-locally)).
+
+### Recommended deployment split
 
 ```txt
 Frontend: Vercel
